@@ -1,11 +1,11 @@
 package no.nav.dagpenger.manuell.behandling.mottak
 
-import com.spun.util.persistence.Loader
 import no.nav.dagpenger.manuell.behandling.avklaring.avklaringerTilBehovRegister
 import org.approvaltests.Approvals
 import org.approvaltests.core.Options
-import org.approvaltests.namer.NamerWrapper
+import org.approvaltests.namer.ApprovalNamer
 import org.junit.jupiter.api.Test
+import java.io.File
 import java.nio.file.Paths
 
 class BehovdokumentasjonTest {
@@ -31,11 +31,21 @@ class BehovdokumentasjonTest {
 
     private companion object {
         val path = "${Paths.get("").toAbsolutePath()}"
+        val namer =
+            object : ApprovalNamer {
+                override fun getApprovedFile(extensionWithDot: String) = fil("approved", extensionWithDot)
+
+                override fun getReceivedFile(extensionWithDot: String) = fil("received", extensionWithDot)
+
+                private fun fil(
+                    type: String,
+                    extensionWithDot: String,
+                ) = File(path, "avklaring-behov.$type.${extensionWithDot.removePrefix(".")}")
+            }
         val options = Options().forFile().withExtension(".md")
     }
 
     private fun skriv(behov: String) {
-        Approvals.namerCreater = Loader { NamerWrapper({ "avklaring-behov" }, { path }) }
-        Approvals.verify(behov, options)
+        Approvals.verify(options.createWriter(behov), namer, options)
     }
 }
